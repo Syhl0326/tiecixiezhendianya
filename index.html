@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>铁磁谐振 PT高压侧三相电压波形图 - ATP-EMTP仿真</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js">
+    </script>
+    <style>
+        :root {
+            --bg: #1a1d23;
+            --panel-bg: #21252b;
+            --card-bg: #282c34;
+            --text: #e0e0e0;
+            --text-secondary: #a0a4b0;
+            --accent-high: #ff6b6b;
+            --accent-power: #f0a050;
+            --accent-sub: #5c9ce6;
+            --accent-low: #6cc070;
+            --btn-high: #e74c3c;
+            --btn-power: #e67e22;
+            --btn-sub: #3498db;
+            --btn-low: #27ae60;
+            --border: #3a3d45;
+            --slider-track: #3a3d45;
+            --slider-fill: #5c9ce6;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+            --radius: 12px;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 1100px;
+            background: var(--panel-bg);
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            padding: 28px 24px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .header {
+            text-align: center;
+            user-select: none;
+        }
+        .header .title {
+            font-size: 1.55rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+        .header .subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+            font-weight: 400;
+        }
+        .header .badge {
+            display: inline-block;
+            margin-top: 6px;
+            background: #2a3040;
+            color: #8ab4f8;
+            font-size: 0.72rem;
+            padding: 3px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.4px;
+            border: 1px solid #3a5070;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            height: 420px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+            transition: height var(--transition);
+        }
+        .chart-wrapper .chart-inner {
+            width: 100%;
+            height: 100%;
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            user-select: none;
+        }
+        .btn-resonance {
+            flex: 1;
+            min-width: 100px;
+            max-width: 180px;
+            padding: 12px 14px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all var(--transition);
+            color: #ffffff;
+            background: #2a2e38;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .btn-resonance::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 8px;
+            opacity: 0;
+            transition: opacity var(--transition);
+            pointer-events: none;
+        }
+        .btn-resonance:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+            background: #343a46;
+        }
+        .btn-resonance:active {
+            transform: scale(0.96);
+            transition: 0.1s;
+        }
+        .btn-resonance.active-high {
+            background: #4a1a1a;
+            border-color: var(--btn-high);
+            box-shadow: 0 0 18px rgba(231, 76, 60, 0.35);
+            color: #ff9999;
+        }
+        .btn-resonance.active-power {
+            background: #3d2a14;
+            border-color: var(--btn-power);
+            box-shadow: 0 0 18px rgba(230, 126, 34, 0.35);
+            color: #ffcc88;
+        }
+        .btn-resonance.active-sub {
+            background: #14243a;
+            border-color: var(--btn-sub);
+            box-shadow: 0 0 18px rgba(52, 152, 219, 0.35);
+            color: #8cc8ff;
+        }
+        .btn-resonance.active-low {
+            background: #1a3020;
+            border-color: var(--btn-low);
+            box-shadow: 0 0 18px rgba(39, 174, 96, 0.35);
+            color: #90e8a0;
+        }
+        .btn-label-small {
+            display: block;
+            font-size: 0.65rem;
+            font-weight: 400;
+            opacity: 0.75;
+            margin-top: 2px;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+        }
+
+        .slider-section {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 18px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            user-select: none;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .slider-label {
+            font-weight: 600;
+            font-size: 0.88rem;
+            letter-spacing: 0.4px;
+            color: #d0d4e0;
+            white-space: nowrap;
+            min-width: 60px;
+            text-align: center;
+        }
+        .slider-value-display {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #ffffff;
+            background: #1e2128;
+            padding: 6px 14px;
+            border-radius: 20px;
+            min-width: 80px;
+            text-align: center;
+            border: 1px solid var(--border);
+            letter-spacing: 0.3px;
+            transition: all var(--transition);
+        }
+        .slider-value-display.pulse {
+            animation: pulseHighlight 0.4s ease;
+        }
+        @keyframes pulseHighlight {
+            0%,
+            100% {
+                box-shadow: 0 0 0 rgba(92, 156, 230, 0);
+            }
+            50% {
+                box-shadow: 0 0 20px rgba(92, 156, 230, 0.5);
+            }
+        }
+        .slider-track-container {
+            flex: 1;
+            min-width: 180px;
+            max-width: 400px;
+            position: relative;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 10px;
+            border-radius: 5px;
+            background: var(--slider-track);
+            outline: none;
+            cursor: pointer;
+            transition: background var(--transition);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid var(--slider-fill);
+            cursor: pointer;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+            transition: all var(--transition);
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            border-color: #7cb8f0;
+            box-shadow: 0 4px 18px rgba(92, 156, 230, 0.45);
+        }
+        .slider-ticks {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            padding: 4px 4px 0;
+            letter-spacing: 0.2px;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .slider-ticks span {
+            opacity: 0.7;
+            transition: opacity var(--transition), color var(--transition);
+        }
+        .slider-ticks span.active-tick {
+            opacity: 1;
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        .legend-hint {
+            display: flex;
+            gap: 18px;
+            justify-content: center;
+            flex-wrap: wrap;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+            user-select: none;
+        }
+        .legend-hint .dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+        .dot-a {
+            background: #ff5252;
+        }
+        .dot-b {
+            background: #ffb74d;
+        }
+        .dot-c {
+            background: #64b5f6;
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 16px 10px 14px;
+                gap: 14px;
+                border-radius: 12px;
+            }
+            .chart-wrapper {
+                height: 300px;
+            }
+            .btn-resonance {
+                font-size: 0.78rem;
+                padding: 10px 8px;
+                min-width: 70px;
+                max-width: 140px;
+                border-radius: 8px;
+            }
+            .btn-label-small {
+                font-size: 0.6rem;
+            }
+            .slider-section {
+                gap: 10px;
+                padding: 8px 10px;
+            }
+            .slider-track-container {
+                max-width: 260px;
+            }
+            .header .title {
+                font-size: 1.25rem;
+            }
+            input[type="range"]::-webkit-slider-thumb {
+                width: 30px;
+                height: 30px;
+            }
+        }
+        @media (max-width: 480px) {
+            .chart-wrapper {
+                height: 240px;
+            }
+            .btn-resonance {
+                font-size: 0.7rem;
+                padding: 8px 5px;
+                min-width: 55px;
+                max-width: 100px;
+                letter-spacing: 0;
+            }
+            .btn-label-small {
+                font-size: 0.55rem;
+            }
+            .slider-track-container {
+                max-width: 180px;
+            }
+            .header .title {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="header">
+            <div class="title">⚡ 铁磁谐振 PT高压侧三相电压波形</div>
+            <div class="subtitle">基于 ATP-EMTP 仿真 · 单相接地故障激发</div>
+            <span class="badge">JDZX11-35R 型电压互感器 · 35kV中性点不接地系统</span>
+        </div>
+
+        <div class="chart-wrapper" id="chartWrapper">
+            <div class="chart-inner" id="chartContainer"></div>
+        </div>
+
+        <div class="legend-hint">
+            <span><span class="dot dot-a"></span>A相电压</span>
+            <span><span class="dot dot-b"></span>B相电压</span>
+            <span><span class="dot dot-c"></span>C相电压</span>
+        </div>
+
+        <div class="btn-row" id="btnRow">
+            <button class="btn-resonance active-high" data-type="high" id="btnHigh">
+                🔺 高频谐振
+                <span class="btn-label-small">150Hz 三倍频</span>
+            </button>
+            <button class="btn-resonance" data-type="power" id="btnPower">
+                ⚙️ 工频谐振
+                <span class="btn-label-small">50Hz 基频</span>
+            </button>
+            <button class="btn-resonance" data-type="sub" id="btnSub">
+                🔻 分频谐振
+                <span class="btn-label-small">25Hz 1/2分频</span>
+            </button>
+            <button class="btn-resonance" data-type="low" id="btnLow">
+                🌊 低频谐振
+                <span class="btn-label-small">低频非线性振荡</span>
+            </button>
+        </div>
+
+        <div class="slider-section" id="sliderSection">
+            <span class="slider-label">📐 对地电容 C₁₁</span>
+            <div class="slider-track-container">
+                <input type="range" id="capSlider" min="0" max="1" step="1" value="0" title="拖动选择电容值">
+                <div class="slider-ticks" id="sliderTicks">
+                    <span class="active-tick" id="tickLow">0.0002 μF</span>
+                    <span id="tickHigh">0.0004 μF</span>
+                </div>
+            </div>
+            <span class="slider-value-display" id="capValueDisplay">0.0002 μF</span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ==================== DOM元素 ====================
+            const chartContainer = document.getElementById('chartContainer');
+            const btnHigh = document.getElementById('btnHigh');
+            const btnPower = document.getElementById('btnPower');
+            const btnSub = document.getElementById('btnSub');
+            const btnLow = document.getElementById('btnLow');
+            const capSlider = document.getElementById('capSlider');
+            const capValueDisplay = document.getElementById('capValueDisplay');
+            const tickLow = document.getElementById('tickLow');
+            const tickHigh = document.getElementById('tickHigh');
+            const allBtns = [btnHigh, btnPower, btnSub, btnLow];
+
+            // ==================== 状态 ====================
+            let currentResonanceType = 'high'; // 'high' | 'power' | 'sub' | 'low'
+            let currentCapIndex = 0; // 0=小电容, 1=大电容
+
+            // 每种谐振类型对应的电容配置（修正高频电容为0.0002/0.0004μF，符合Peterson判据）
+            const capConfig = {
+                high: { values: [0.0002, 0.0004], unit: 'μF', label: '0.0002 μF / 0.0004 μF' },
+                power: { values: [0.002, 0.004], unit: 'μF', label: '0.002 μF / 0.004 μF' },
+                sub: { values: [0.02, 0.04], unit: 'μF', label: '0.02 μF / 0.04 μF' },
+                low: { values: [0.2, 2.0], unit: 'μF', label: '0.2 μF / 2.0 μF' },
+            };
+
+            // 谐振特征信息
+            const resonanceInfo = {
+                high: { baseFreq: 150, label: '高频谐振 (≈150Hz 三倍频)', xcRange: 'XC₁₁/XL > 1.63' },
+                power: { baseFreq: 50, label: '工频谐振 (50Hz 基频)', xcRange: 'XC₁₁/XL = 0.22~0.34' },
+                sub: { baseFreq: 25, label: '分频谐振 (≈25Hz 1/2分频)', xcRange: 'XC₁₁/XL = 0.025~0.039' },
+                low: { baseFreq: 7, label: '低频非线性振荡 (≈5-10Hz)', xcRange: 'XC₁₁/XL < 0.0098' },
+            };
+
+            // ==================== ECharts初始化 ====================
+            const chartDom = chartContainer;
+            const myChart = echarts.init(chartDom, 'dark', {
+                devicePixelRatio: window.devicePixelRatio || 1,
+                renderer: 'canvas',
+            });
+
+            // ==================== 波形数据生成 ====================
+            function generateVoltageData(type, capValue) {
+                const totalDuration = 0.32; // 320ms
+                const sampleRate = 8000;
+                const dt = 1 / sampleRate;
+                const numPoints = Math.floor(totalDuration * sampleRate);
+                const timeArray = new Array(numPoints);
+                const vaArray = new Array(numPoints);
+                const vbArray = new Array(numPoints);
+                const vcArray = new Array(numPoints);
+
+                const tFaultStart = 0.04; // 40ms接地
+                const tFaultClear = 0.10; // 100ms清除
+                const faultStartIdx = Math.floor(tFaultStart / dt);
+                const faultClearIdx = Math.floor(tFaultClear / dt);
+
+                const omega0 = 2 * Math.PI * 50; // 基频角频率
+
+                // 根据谐振类型设置参数
+                let resonantFreq, resonantOmega, baseAmp, damping, phaseShiftB, phaseShiftC;
+                let envelopeRise, envelopeDecay, asymmetry;
+                let capFactor; // 电容值对幅值的影响
+
+                switch (type) {
+                    case 'high':
+                        resonantFreq = 150;
+                        resonantOmega = 2 * Math.PI * resonantFreq;
+                        baseAmp = 2.4; // p.u.
+                        damping = 0.02;
+                        phaseShiftB = -2 * Math.PI / 3;
+                        phaseShiftC = 2 * Math.PI / 3;
+                        envelopeRise = 0.015;
+                        envelopeDecay = 12;
+                        asymmetry = 0.05;
+                        capFactor = capValue / 0.0003;
+                        break;
+                    case 'power':
+                        resonantFreq = 50;
+                        resonantOmega = omega0;
+                        baseAmp = 2.2;
+                        damping = 0.03;
+                        phaseShiftB = -2 * Math.PI / 3;
+                        phaseShiftC = 2 * Math.PI / 3;
+                        envelopeRise = 0.02;
+                        envelopeDecay = 20;
+                        asymmetry = 0.6;
+                        capFactor = capValue / 0.003;
+                        break;
+                    case 'sub':
+                        resonantFreq = 25;
+                        resonantOmega = 2 * Math.PI * resonantFreq;
+                        baseAmp = 2.0;
+                        damping = 0.05;
+                        phaseShiftB = -2 * Math.PI / 3;
+                        phaseShiftC = 2 * Math.PI / 3;
+                        envelopeRise = 0.02;
+                        envelopeDecay = 15;
+                        asymmetry = 0.3;
+                        capFactor = capValue / 0.03;
+                        break;
+                    case 'low':
+                        resonantFreq = 7;
+                        resonantOmega = 2 * Math.PI * resonantFreq;
+                        baseAmp = 1.8;
+                        damping = 0.4;
+                        phaseShiftB = -2 * Math.PI / 3;
+                        phaseShiftC = 2 * Math.PI / 3;
+                        envelopeRise = 0.05;
+                        envelopeDecay = 35;
+                        asymmetry = 0.2;
+                        capFactor = capValue / 1.1;
+                        break;
+                    default:
+                        resonantFreq = 150;
+                        resonantOmega = 2 * Math.PI * resonantFreq;
+                        baseAmp = 2.4;
+                        damping = 0.02;
+                        phaseShiftB = -2 * Math.PI / 3;
+                        phaseShiftC = 2 * Math.PI / 3;
+                        envelopeRise = 0.015;
+                        envelopeDecay = 12;
+                        asymmetry = 0.05;
+                        capFactor = 1.0;
+                }
+
+                const adjAmp = baseAmp * capFactor;
+                const adjDamping = damping * (type === 'low' ? Math.sqrt(capFactor) : 1);
+
+                // 伪随机数发生器（模拟轻微噪声）
+                function pseudoRandom(seed) {
+                    let s = seed;
+                    return function() {
+                        s = (s * 1664525 + 1013904223) & 0x7fffffff;
+                        return (s & 0xffff) / 0xffff;
+                    };
+                }
+                const randA = pseudoRandom(42);
+                const randB = pseudoRandom(137);
+                const randC = pseudoRandom(251);
+                const noiseLevel = 0.02;
+
+                for (let i = 0; i < numPoints; i++) {
+                    const t = i * dt;
+                    timeArray[i] = t;
+                    let va, vb, vc;
+                    const inFault = (t >= tFaultStart && t < tFaultClear);
+                    const postFault = (t >= tFaultClear);
+
+                    if (!inFault && !postFault) {
+                        // 正常状态：三相平衡，幅值1.0 p.u.
+                        va = 1.0 * Math.sin(omega0 * t);
+                        vb = 1.0 * Math.sin(omega0 * t + phaseShiftB);
+                        vc = 1.0 * Math.sin(omega0 * t + phaseShiftC);
+                    } else if (inFault) {
+                        // 单相接地（A相接地），非故障相电压升为线电压
+                        va = 0.0;
+                        // 线电压幅值 √3 ≈ 1.732，相位偏移30°
+                        vb = 1.732 * Math.sin(omega0 * t + phaseShiftB + Math.PI / 6);
+                        vc = 1.732 * Math.sin(omega0 * t + phaseShiftC - Math.PI / 6);
+                        // 叠加少量暂态
+                        const tFault = t - tFaultStart;
+                        const overshoot = 1 + 0.3 * Math.exp(-50 * tFault);
+                        vb *= overshoot;
+                        vc *= overshoot;
+                    } else {
+                        // 故障清除后：进入谐振状态
+                        const tClear = t - tFaultClear;
+                        // 包络函数：先上升后衰减或稳定
+                        let envelope;
+                        if (type === 'low') {
+                            // 低频振荡先增长后缓慢衰减
+                            const riseTime = 0.04;
+                            if (tClear < riseTime) {
+                                envelope = 1.0 + (adjAmp - 1.0) * (tClear / riseTime);
+                            } else {
+                                envelope = adjAmp * Math.exp(-adjDamping * (tClear - riseTime) * 20);
+                                envelope = Math.max(envelope, 0.4);
+                            }
+                        } else {
+                            const riseTime = envelopeRise;
+                            if (tClear < riseTime) {
+                                envelope = 1.0 + (adjAmp - 1.0) * (tClear / riseTime);
+                            } else {
+                                envelope = adjAmp * Math.exp(-adjDamping * (tClear - riseTime) * envelopeDecay);
+                                envelope = Math.max(envelope, 0.7);
+                            }
+                        }
+                        // 主振荡信号
+                        const oscA = Math.sin(resonantOmega * t);
+                        const oscB = Math.sin(resonantOmega * t + phaseShiftB);
+                        const oscC = Math.sin(resonantOmega * t + phaseShiftC);
+
+                        // 工频谐振特殊：两相升高一相降低
+                        if (type === 'power') {
+                            va = envelope * (1.0 + asymmetry * 0.8) * oscA;
+                            vb = envelope * (1.0 + asymmetry * 0.8) * oscB;
+                            vc = envelope * (1.0 - asymmetry * 0.6) * oscC;
+                        } else {
+                            va = envelope * oscA;
+                            vb = envelope * oscB;
+                            vc = envelope * oscC;
+                        }
+
+                        // 叠加基频残余（高频时尤为明显）
+                        if (type === 'high') {
+                            const residue50 = 0.15 * adjAmp * Math.exp(-30 * tClear);
+                            va += residue50 * Math.sin(omega0 * t);
+                            vb += residue50 * Math.sin(omega0 * t + phaseShiftB);
+                            vc += residue50 * Math.sin(omega0 * t + phaseShiftC);
+                        }
+                        if (type === 'sub') {
+                            const residue50 = 0.2 * adjAmp * Math.exp(-25 * tClear);
+                            va += residue50 * Math.sin(omega0 * t);
+                            vb += residue50 * Math.sin(omega0 * t + phaseShiftB);
+                            vc += residue50 * Math.sin(omega0 * t + phaseShiftC);
+                        }
+                    }
+
+                    // 添加微小噪声
+                    va += noiseLevel * adjAmp * (randA() - 0.5) * 2;
+                    vb += noiseLevel * adjAmp * (randB() - 0.5) * 2;
+                    vc += noiseLevel * adjAmp * (randC() - 0.5) * 2;
+
+                    vaArray[i] = va;
+                    vbArray[i] = vb;
+                    vcArray[i] = vc;
+                }
+
+                return {
+                    timeArray,
+                    vaArray,
+                    vbArray,
+                    vcArray,
+                    sampleRate,
+                    totalDuration,
+                    faultStart: tFaultStart,
+                    faultClear: tFaultClear,
+                };
+            }
+
+            // ==================== 更新图表 ====================
+            function updateChart() {
+                const capValue = capConfig[currentResonanceType].values[currentCapIndex];
+                const data = generateVoltageData(currentResonanceType, capValue);
+                const info = resonanceInfo[currentResonanceType];
+
+                // 降采样至约1800点以优化性能
+                const step = Math.max(1, Math.floor(data.timeArray.length / 1800));
+                const seriesDataA = [];
+                const seriesDataB = [];
+                const seriesDataC = [];
+                for (let i = 0; i < data.timeArray.length; i += step) {
+                    seriesDataA.push([data.timeArray[i], data.vaArray[i]]);
+                    seriesDataB.push([data.timeArray[i], data.vbArray[i]]);
+                    seriesDataC.push([data.timeArray[i], data.vcArray[i]]);
+                }
+                // 包含末尾点
+                const lastIdx = data.timeArray.length - 1;
+                if (lastIdx % step !== 0) {
+                    seriesDataA.push([data.timeArray[lastIdx], data.vaArray[lastIdx]]);
+                    seriesDataB.push([data.timeArray[lastIdx], data.vbArray[lastIdx]]);
+                    seriesDataC.push([data.timeArray[lastIdx], data.vcArray[lastIdx]]);
+                }
+
+                const option = {
+                    backgroundColor: 'transparent',
+                    animation: true,
+                    animationDuration: 500,
+                    animationEasing: 'cubicInOut',
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'cross', crossStyle: { color: '#999' } },
+                        backgroundColor: 'rgba(30,34,42,0.95)',
+                        borderColor: '#5a5d66',
+                        textStyle: { color: '#e0e0e0', fontSize: 12 },
+                        formatter: function(params) {
+                            let result =
+                                `<strong style="font-size:13px;">时间: ${params[0].axisValue.toFixed(4)} s</strong><br/>`;
+                            params.forEach(p => {
+                                result +=
+                                    `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${p.color};margin-right:6px;"></span>`;
+                                result +=
+                                    `${p.seriesName}: <b>${p.value[1].toFixed(4)} p.u.</b><br/>`;
+                            });
+                            return result;
+                        },
+                    },
+                    legend: {
+                        data: ['A相电压', 'B相电压', 'C相电压'],
+                        top: 8,
+                        left: 'center',
+                        textStyle: { color: '#c0c4d0', fontSize: 12, fontWeight: 500 },
+                        itemWidth: 20,
+                        itemHeight: 3,
+                        itemGap: 20,
+                    },
+                    grid: {
+                        left: '8%',
+                        right: '6%',
+                        top: '14%',
+                        bottom: '10%',
+                        containLabel: true,
+                    },
+                    xAxis: {
+                        type: 'value',
+                        name: '时间 (s)',
+                        nameTextStyle: { color: '#a0a4b0', fontSize: 12, fontWeight: 500 },
+                        min: 0,
+                        max: data.totalDuration,
+                        axisLine: { lineStyle: { color: '#4a4d55', width: 1.2 } },
+                        axisTick: { show: true, lineStyle: { color: '#4a4d55' } },
+                        axisLabel: { color: '#a0a4b0', fontSize: 11 },
+                        splitLine: { show: true, lineStyle: { color: '#2a2d35', type: 'dashed', width: 0.8 } },
+                        splitNumber: 10,
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: '电压 (p.u.)',
+                        nameTextStyle: { color: '#a0a4b0', fontSize: 12, fontWeight: 500 },
+                        axisLine: { lineStyle: { color: '#4a4d55', width: 1.2 } },
+                        axisTick: { show: true, lineStyle: { color: '#4a4d55' } },
+                        axisLabel: { color: '#a0a4b0', fontSize: 11 },
+                        splitLine: { show: true, lineStyle: { color: '#2a2d35', type: 'dashed', width: 0.8 } },
+                        splitNumber: 8,
+                    },
+                    dataZoom: [{
+                        type: 'inside',
+                        start: 0,
+                        end: 100,
+                        minSpan: 8,
+                        zoomOnMouseWheel: true,
+                        moveOnMouseMove: true,
+                    }, {
+                        type: 'slider',
+                        start: 0,
+                        end: 100,
+                        height: 26,
+                        bottom: 4,
+                        borderColor: '#3a3d45',
+                        backgroundColor: '#282c34',
+                        fillerColor: 'rgba(92,156,230,0.18)',
+                        handleStyle: { color: '#5c9ce6', borderColor: '#3a6090' },
+                        textStyle: { color: '#a0a4b0', fontSize: 10 },
+                        showDetail: true,
+                        detailFormatter: (value) => `${value.toFixed(1)}%`,
+                    }],
+                    series: [{
+                        name: 'A相电压',
+                        type: 'line',
+                        data: seriesDataA,
+                        symbol: 'none',
+                        lineStyle: { color: '#ff5252', width: 1.6, opacity: 0.92 },
+                        emphasis: { lineStyle: { width: 2.5, opacity: 1 } },
+                        z: 3,
+                    }, {
+                        name: 'B相电压',
+                        type: 'line',
+                        data: seriesDataB,
+                        symbol: 'none',
+                        lineStyle: { color: '#ffb74d', width: 1.6, opacity: 0.92 },
+                        emphasis: { lineStyle: { width: 2.5, opacity: 1 } },
+                        z: 2,
+                    }, {
+                        name: 'C相电压',
+                        type: 'line',
+                        data: seriesDataC,
+                        symbol: 'none',
+                        lineStyle: { color: '#64b5f6', width: 1.6, opacity: 0.92 },
+                        emphasis: { lineStyle: { width: 2.5, opacity: 1 } },
+                        z: 1,
+                    }],
+                };
+
+                // 添加故障标记线
+                if (data.faultClear <= data.totalDuration) {
+                    option.series.push({
+                        name: '故障清除',
+                        type: 'line',
+                        markLine: {
+                            silent: true,
+                            symbol: 'none',
+                            lineStyle: { color: '#ff9800', type: 'dashed', width: 1.4, opacity: 0.7 },
+                            label: {
+                                show: true,
+                                position: 'end',
+                                formatter: '故障清除\n{value}s',
+                                color: '#ff9800',
+                                fontSize: 10,
+                                fontWeight: 600,
+                                distance: 8,
+                            },
+                            data: [{ xAxis: data.faultClear, name: '故障清除' }],
+                            animation: false,
+                        },
+                        data: [],
+                        z: 10,
+                    });
+                    option.series.push({
+                        name: '故障开始',
+                        type: 'line',
+                        markLine: {
+                            silent: true,
+                            symbol: 'none',
+                            lineStyle: { color: '#f44336', type: 'dashed', width: 1.2, opacity: 0.55 },
+                            label: {
+                                show: true,
+                                position: 'start',
+                                formatter: '故障开始\n{value}s',
+                                color: '#f44336',
+                                fontSize: 10,
+                                fontWeight: 600,
+                                distance: 8,
+                            },
+                            data: [{ xAxis: data.faultStart, name: '故障开始' }],
+                            animation: false,
+                        },
+                        data: [],
+                        z: 10,
+                    });
+                }
+
+                myChart.setOption(option, true);
+            }
+
+            // ==================== 更新UI状态 ====================
+            function updateUI() {
+                // 按钮状态
+                allBtns.forEach(btn => btn.className = 'btn-resonance');
+                let activeBtn, activeClass;
+                switch (currentResonanceType) {
+                    case 'high':
+                        activeBtn = btnHigh;
+                        activeClass = 'active-high';
+                        break;
+                    case 'power':
+                        activeBtn = btnPower;
+                        activeClass = 'active-power';
+                        break;
+                    case 'sub':
+                        activeBtn = btnSub;
+                        activeClass = 'active-sub';
+                        break;
+                    case 'low':
+                        activeBtn = btnLow;
+                        activeClass = 'active-low';
+                        break;
+                }
+                if (activeBtn) activeBtn.className = 'btn-resonance ' + activeClass;
+
+                // 滑动条标签
+                const config = capConfig[currentResonanceType];
+                tickLow.textContent = config.values[0] + ' ' + config.unit;
+                tickHigh.textContent = config.values[1] + ' ' + config.unit;
+                tickLow.className = currentCapIndex === 0 ? 'active-tick' : '';
+                tickHigh.className = currentCapIndex === 1 ? 'active-tick' : '';
+
+                // 电容值显示
+                const displayVal = config.values[currentCapIndex];
+                capValueDisplay.textContent = displayVal + ' ' + config.unit;
+                capValueDisplay.classList.add('pulse');
+                setTimeout(() => capValueDisplay.classList.remove('pulse'), 400);
+
+                // 滑动条值
+                capSlider.value = currentCapIndex;
+            }
+
+            // ==================== 事件处理 ====================
+            function switchResonanceType(type) {
+                if (currentResonanceType === type) return;
+                currentResonanceType = type;
+                // 切换类型时，若新类型电容值范围与旧类型相同则保留索引，否则重置
+                const newCfg = capConfig[type];
+                const oldCfg = capConfig[currentResonanceType] || {};
+                if (oldCfg.values && newCfg.values &&
+                    Math.abs(oldCfg.values[0] - newCfg.values[0]) < 1e-6 &&
+                    Math.abs(oldCfg.values[1] - newCfg.values[1]) < 1e-6) {
+                    // 电容值相同，保留索引
+                } else {
+                    currentCapIndex = 0;
+                }
+                updateUI();
+                updateChart();
+            }
+
+            btnHigh.addEventListener('click', () => switchResonanceType('high'));
+            btnPower.addEventListener('click', () => switchResonanceType('power'));
+            btnSub.addEventListener('click', () => switchResonanceType('sub'));
+            btnLow.addEventListener('click', () => switchResonanceType('low'));
+
+            capSlider.addEventListener('input', function() {
+                const newIndex = parseInt(this.value);
+                if (newIndex !== currentCapIndex) {
+                    currentCapIndex = newIndex;
+                    updateUI();
+                    updateChart();
+                }
+            });
+            capSlider.addEventListener('change', function() {
+                const newIndex = parseInt(this.value);
+                if (newIndex !== currentCapIndex) {
+                    currentCapIndex = newIndex;
+                    updateUI();
+                    updateChart();
+                }
+            });
+
+            // 键盘快捷键
+            document.addEventListener('keydown', function(e) {
+                switch (e.key.toLowerCase()) {
+                    case '1':
+                        switchResonanceType('high');
+                        break;
+                    case '2':
+                        switchResonanceType('power');
+                        break;
+                    case '3':
+                        switchResonanceType('sub');
+                        break;
+                    case '4':
+                        switchResonanceType('low');
+                        break;
+                    case 'arrowleft':
+                        if (currentCapIndex > 0) {
+                            currentCapIndex = 0;
+                            updateUI();
+                            updateChart();
+                        }
+                        e.preventDefault();
+                        break;
+                    case 'arrowright':
+                        if (currentCapIndex < 1) {
+                            currentCapIndex = 1;
+                            updateUI();
+                            updateChart();
+                        }
+                        e.preventDefault();
+                        break;
+                }
+            });
+
+            // 响应式调整
+            function handleResize() {
+                const width = window.innerWidth;
+                const chartWrapper = document.getElementById('chartWrapper');
+                if (width < 480) {
+                    chartWrapper.style.height = '240px';
+                } else if (width < 768) {
+                    chartWrapper.style.height = '300px';
+                } else {
+                    chartWrapper.style.height = '420px';
+                }
+                myChart.resize();
+            }
+            window.addEventListener('resize', handleResize);
+            handleResize();
+
+            // ==================== 初始化 ====================
+            function init() {
+                currentResonanceType = 'high';
+                currentCapIndex = 0;
+                updateUI();
+                updateChart();
+                setTimeout(() => myChart.resize(), 150);
+            }
+            init();
+
+            console.log('%c🔌 铁磁谐振电压波形查看器已就绪 %c| %c按键1-4切换谐振类型 %c| %c← →切换电容值',
+                'color:#ffb74d;font-weight:bold;', '', 'color:#64b5f6;', '', 'color:#90e8a0;');
+        })();
+    </script>
+</body>
+</html>
